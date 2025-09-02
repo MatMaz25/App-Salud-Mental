@@ -1,0 +1,171 @@
+import { useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Smile, Frown, Meh, BarChart2, PhoneCall, Wind, Activity, Heart } from "lucide-react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+
+export default function AppSaludMental() {
+  const [texto, setTexto] = useState("");
+  const [emocion, setEmocion] = useState(null);
+  const [pantalla, setPantalla] = useState("principal");
+  const [historial, setHistorial] = useState([]);
+
+  const analizarEmocion = () => {
+    let detectada = "neutral";
+    if (texto.includes("feliz") || texto.includes("bien")) detectada = "positivo";
+    else if (texto.includes("triste") || texto.includes("mal")) detectada = "negativo";
+    else if (texto.includes("estres")) detectada = "estres";
+    else if (texto.includes("enojo") || texto.includes("enojado")) detectada = "enojo";
+    else if (texto.includes("alegria") || texto.includes("contento")) detectada = "alegria";
+
+    setEmocion(detectada);
+    setHistorial([
+      ...historial,
+      { fecha: new Date().toLocaleDateString(), texto, emocion: detectada }
+    ]);
+    setPantalla("resultado");
+  };
+
+  const sugerencia = {
+    positivo: "¡Qué bueno! Sigue así y dedica un momento a agradecer lo positivo de tu día.",
+    negativo: "Te recomiendo hacer una pausa. Prueba una respiración profunda de 1 minuto.",
+    neutral: "Mantente presente. Un paseo corto o escuchar música puede ayudarte a equilibrarte.",
+    estres: "Haz un ejercicio de respiración 4-7-8: inhala 4s, mantén 7s, exhala 8s.",
+    enojo: "Prueba escribir lo que sientes en una hoja y luego rompela para liberar tensión.",
+    alegria: "Comparte tu alegría con alguien cercano, ¡la felicidad se multiplica al compartirla!"
+  };
+
+  const colores = {
+    positivo: "#22c55e",
+    negativo: "#ef4444",
+    neutral: "#3b82f6",
+    estres: "#a855f7",
+    enojo: "#f97316",
+    alegria: "#ec4899"
+  };
+
+  const datosGrafico = historial.map((h, i) => ({
+    index: i + 1,
+    emocion: h.emocion,
+    valor: ["positivo", "alegria"].includes(h.emocion)
+      ? 2
+      : h.emocion === "neutral"
+      ? 1
+      : 0,
+    color: colores[h.emocion]
+  }));
+
+  const promedio =
+    historial.length > 0
+      ? (
+          historial.reduce(
+            (acc, h) =>
+              acc +
+              (["positivo", "alegria"].includes(h.emocion)
+                ? 2
+                : h.emocion === "neutral"
+                ? 1
+                : 0),
+            0
+          ) / historial.length
+        ).toFixed(2)
+      : null;
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-100 to-blue-200 p-4">
+      <Card className="w-full max-w-md shadow-xl rounded-2xl">
+        <CardContent className="p-6 space-y-6">
+          <h1 className="text-2xl font-bold text-center text-gray-800">🌱 Tu Espacio de Bienestar</h1>
+
+          {pantalla === "principal" && (
+            <div className="space-y-4">
+              <Input
+                placeholder="Escribe cómo te sientes hoy..."
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+              />
+              <Button className="w-full" onClick={analizarEmocion}>
+                Analizar emoción
+              </Button>
+              <div className="grid grid-cols-3 gap-3 pt-4">
+                <Button variant="outline" onClick={() => setPantalla("estadisticas")}> <BarChart2 className="mr-2" /> Estadísticas </Button>
+                <Button variant="outline" onClick={() => setPantalla("ejercicios")}> <Wind className="mr-2" /> Ejercicios </Button>
+                <Button variant="outline" onClick={() => setPantalla("emergencia")}> <PhoneCall className="mr-2" /> Emergencia </Button>
+              </div>
+              <Button variant="ghost" className="w-full" onClick={() => setPantalla("historial")}>📖 Ver historial</Button>
+            </div>
+          )}
+
+          {pantalla === "resultado" && (
+            <div className="space-y-4 text-center">
+              <p className="text-gray-700 font-medium">{sugerencia[emocion]}</p>
+              <Button className="w-full mt-4" onClick={() => setPantalla("principal")}>Volver</Button>
+            </div>
+          )}
+
+          {pantalla === "estadisticas" && (
+            <div className="text-center space-y-4">
+              <h2 className="text-lg font-semibold">📊 Tu evolución emocional</h2>
+              <div className="w-full h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={datosGrafico}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="index" />
+                    <YAxis domain={[0, 2]} ticks={[0, 1, 2]} />
+                    <Tooltip />
+                    <Legend />
+                    <Line type="monotone" dataKey="valor" stroke="#000" dot={{ stroke: "#000", strokeWidth: 2, r: 4, fill: "#fff" }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              {promedio && <p className="text-gray-700">Promedio de emociones: {promedio}</p>}
+              <Button className="w-full mt-4" onClick={() => setPantalla("principal")}>Volver</Button>
+            </div>
+          )}
+
+          {pantalla === "ejercicios" && (
+            <div className="text-center space-y-4">
+              <h2 className="text-lg font-semibold">🧘 Opciones de ejercicios</h2>
+              <ul className="text-gray-600 space-y-2">
+                <li>🌬️ Respiración 4-7-8</li>
+                <li>🧍 Estiramientos suaves de 5 minutos</li>
+                <li>🎵 Escuchar música relajante</li>
+                <li>📝 Escribir 3 cosas por las que agradecer hoy</li>
+                <li>🚶 Caminar 10 minutos</li>
+              </ul>
+              <Button className="w-full mt-4" onClick={() => setPantalla("principal")}>Volver</Button>
+            </div>
+          )}
+
+          {pantalla === "emergencia" && (
+            <div className="text-center space-y-4">
+              <h2 className="text-lg font-semibold">🚨 Contacto de emergencia</h2>
+              <p className="text-gray-600">Si necesitas ayuda urgente, llama al 911 o a una línea de apoyo emocional.</p>
+              <Button className="w-full mt-4" onClick={() => setPantalla("principal")}>Volver</Button>
+            </div>
+          )}
+
+          {pantalla === "historial" && (
+            <div className="space-y-4">
+              <h2 className="text-lg font-semibold text-center">📖 Historial emocional</h2>
+              {historial.length > 0 ? (
+                <ul className="space-y-2 max-h-48 overflow-y-auto">
+                  {historial.map((h, i) => (
+                    <li key={i} className="p-2 rounded-lg bg-gray-100 flex justify-between items-center">
+                      <span>{h.fecha}: {h.texto}</span>
+                      <span style={{ color: colores[h.emocion], fontWeight: "bold" }}>{h.emocion}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-gray-600 text-center">No hay registros aún.</p>
+              )}
+              <Button className="w-full mt-4" onClick={() => setPantalla("principal")}>Volver</Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
